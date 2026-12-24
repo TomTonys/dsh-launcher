@@ -40,16 +40,16 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setContentView(R.layout.activity_main);
-
-        // 先做控件查找：保证无论后续哪一步异常，成员变量都不会是 null
-        webView = findViewById(R.id.webview);
-        progress = findViewById(R.id.progress);
-        swipe = findViewById(R.id.swipe);
-        emptyView = findViewById(R.id.empty_view);
-        emptyHint = findViewById(R.id.empty_hint);
-
         try {
+            setContentView(R.layout.activity_main);
+
+            // 先做控件查找：保证无论后续哪一步异常，成员变量都不会是 null
+            webView = findViewById(R.id.webview);
+            progress = findViewById(R.id.progress);
+            swipe = findViewById(R.id.swipe);
+            emptyView = findViewById(R.id.empty_view);
+            emptyHint = findViewById(R.id.empty_hint);
+
             prefs = new Prefs(this);
             prefs.ensureAdminDefault();
             setupWebView();
@@ -60,7 +60,10 @@ public class MainActivity extends AppCompatActivity {
                 if (webView != null) {
                     webView.post(() -> {
                         if (!isFinishing() && !isDestroyed()) {
-                            startActivity(new Intent(this, SettingsActivity.class));
+                            try {
+                                startActivity(new Intent(this, SettingsActivity.class));
+                            } catch (Throwable ignored) {
+                            }
                         }
                     });
                 }
@@ -70,9 +73,12 @@ public class MainActivity extends AppCompatActivity {
         } catch (Throwable t) {
             // 任何初始化异常都不能让 App 直接闪退，退化成可用的提示页
             DshApp.writeCrash(this, "MainActivity.onCreate", t);
-            showEmpty();
-            if (emptyHint != null) {
-                emptyHint.setText("初始化失败：" + t.getMessage());
+            try {
+                showEmpty();
+                if (emptyHint != null) {
+                    emptyHint.setText("初始化失败：" + t.getMessage());
+                }
+            } catch (Throwable ignored) {
             }
         }
     }
