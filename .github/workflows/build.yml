@@ -55,12 +55,14 @@ jobs:
         run: |
           set -euo pipefail
           apk=$(ls app/build/outputs/apk/debug/*.apk | head -1)
-          cp "$apk" "dsh-launcher-${{ github.ref_name }}.apk"
+          asset="dsh-launcher-${{ github.ref_name }}.apk"
+          cp "$apk" "$asset"
           if gh release view "${{ github.ref_name }}" > /dev/null 2>&1; then
-            gh release upload "${{ github.ref_name }}" "dsh-launcher-${{ github.ref_name }}.apk" --clobber
+            # 先删同名旧资产，否则 --clobber 在上传接口偶发 404
+            gh release delete-asset "${{ github.ref_name }}" "$asset" --yes > /dev/null 2>&1 || true
+            gh release upload "${{ github.ref_name }}" "$asset"
           else
-            gh release create "${{ github.ref_name }}" \
-              "dsh-launcher-${{ github.ref_name }}.apk" \
+            gh release create "${{ github.ref_name }}" "$asset" \
               --title "DSH Launcher ${{ github.ref_name }}" \
               --notes "自动构建的 APK，直接装即可。"
           fi
