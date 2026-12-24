@@ -6,13 +6,17 @@ android {
     namespace 'com.dsh.launcher'
     compileSdk 34
 
-    // 固定签名：每次构建用同一份 keystore，新版本才能覆盖安装（否则每次 CI 的 debug 签名都不同）
+    // 固定签名：keystore 来自 GitHub Secrets（CI 里解码成临时文件），
+    // 本地没有环境变量时不配置签名（回退到系统 debug 签名）。
     signingConfigs {
         fixed {
-            storeFile file(System.getenv('DSH_KEYSTORE_PATH') ?: '../.github/signing/release.jks')
-            storePassword 'dshpass'
-            keyAlias 'dsh'
-            keyPassword 'dshpass'
+            def ksPath = System.getenv('DSH_KEYSTORE_PATH')
+            if (ksPath) {
+                storeFile file(ksPath)
+                storePassword System.getenv('DSH_KEYSTORE_PASSWORD') ?: ''
+                keyAlias System.getenv('DSH_KEY_ALIAS') ?: ''
+                keyPassword System.getenv('DSH_KEY_PASSWORD') ?: ''
+            }
         }
     }
 
@@ -27,11 +31,15 @@ android {
     buildTypes {
         release {
             minifyEnabled false
-            signingConfig signingConfigs.fixed
+            if (System.getenv('DSH_KEYSTORE_PATH')) {
+                signingConfig signingConfigs.fixed
+            }
         }
         debug {
             minifyEnabled false
-            signingConfig signingConfigs.fixed
+            if (System.getenv('DSH_KEYSTORE_PATH')) {
+                signingConfig signingConfigs.fixed
+            }
         }
     }
 
