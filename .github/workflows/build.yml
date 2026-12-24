@@ -34,6 +34,12 @@ jobs:
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null 2>&1 || true
           "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-34" "build-tools;34.0.0" 2>&1 | tail -5
 
+      - name: Decode fixed signing keystore
+        run: |
+          mkdir -p .github/signing
+          base64 -d .github/signing/release-keystore.b64 > .github/signing/release.jks
+          ls -la .github/signing/release.jks
+
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 

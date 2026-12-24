@@ -6,6 +6,16 @@ android {
     namespace 'com.dsh.launcher'
     compileSdk 34
 
+    // 固定签名：每次构建用同一份 keystore，新版本才能覆盖安装（否则每次 CI 的 debug 签名都不同）
+    signingConfigs {
+        fixed {
+            storeFile file(System.getenv('DSH_KEYSTORE_PATH') ?: '../.github/signing/release.jks')
+            storePassword 'dshpass'
+            keyAlias 'dsh'
+            keyPassword 'dshpass'
+        }
+    }
+
     defaultConfig {
         applicationId "com.dsh.launcher"
         minSdk 26
@@ -17,9 +27,11 @@ android {
     buildTypes {
         release {
             minifyEnabled false
+            signingConfig signingConfigs.fixed
         }
         debug {
             minifyEnabled false
+            signingConfig signingConfigs.fixed
         }
     }
 
