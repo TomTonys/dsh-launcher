@@ -20,7 +20,6 @@ import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -30,7 +29,6 @@ public class MainActivity extends AppCompatActivity {
     private Prefs prefs;
     private WebView webView;
     private ProgressBar progress;
-    private SwipeRefreshLayout swipe;
     private TextView emptyHint;
     private LinearLayout emptyView;
 
@@ -46,7 +44,6 @@ public class MainActivity extends AppCompatActivity {
             // 先做控件查找：保证无论后续哪一步异常，成员变量都不会是 null
             webView = findViewById(R.id.webview);
             progress = findViewById(R.id.progress);
-            swipe = findViewById(R.id.swipe);
             emptyView = findViewById(R.id.empty_view);
             emptyHint = findViewById(R.id.empty_hint);
 
@@ -107,8 +104,7 @@ public class MainActivity extends AppCompatActivity {
             public void onProgressChanged(WebView view, int newProgress) {
                 progress.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
                 progress.setProgress(newProgress);
-                if (newProgress >= 100) swipe.setRefreshing(false);
-            }
+                }
 
             @Override
             public void onReceivedTitle(WebView view, String title) {
@@ -133,7 +129,6 @@ public class MainActivity extends AppCompatActivity {
 
             @Override
             public void onPageFinished(WebView view, String url) {
-                swipe.setRefreshing(false);
                 progress.setVisibility(View.GONE);
             }
 
@@ -141,7 +136,6 @@ public class MainActivity extends AppCompatActivity {
             public void onReceivedError(WebView view, WebResourceRequest request,
                                         android.webkit.WebResourceError error) {
                 if (request.isForMainFrame()) {
-                    swipe.setRefreshing(false);
                     progress.setVisibility(View.GONE);
                     // 失败时给个可点的重试提示
                     Toast.makeText(MainActivity.this,
@@ -150,8 +144,6 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        swipe.setOnRefreshListener(() -> webView.reload());
-        swipe.setColorSchemeResources(android.R.color.holo_blue_dark);
     }
 
     private void loadActive() {
