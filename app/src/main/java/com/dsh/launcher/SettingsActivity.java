@@ -11,6 +11,7 @@ import android.widget.RadioGroup;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 public class SettingsActivity extends AppCompatActivity {
@@ -25,6 +26,14 @@ public class SettingsActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        try {
+            init();
+        } catch (Throwable t) {
+            Toast.makeText(this, "设置页初始化失败：" + t.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void init() {
         setContentView(R.layout.activity_settings);
         prefs = new Prefs(this);
 
@@ -45,6 +54,26 @@ public class SettingsActivity extends AppCompatActivity {
         etLan.setText(prefs.getLanUrl());
         etWan.setText(prefs.getWanUrl());
         etAdmin.setText(prefs.getAdminUrl());
+
+        // 如果有上次崩溃记录，显示在设置页，方便排查
+        java.io.File crash = new java.io.File(getFilesDir(), "last_crash.txt");
+        if (crash.exists()) {
+            try {
+                byte[] data = new byte[(int) crash.length()];
+                java.io.FileInputStream in = new java.io.FileInputStream(crash);
+                in.read(data);
+                in.close();
+                crash.delete();
+                String msg = new String(data, "UTF-8");
+                if (msg.length() > 600) msg = msg.substring(0, 600) + "...";
+                new AlertDialog.Builder(this)
+                        .setTitle("上次崩溃记录")
+                        .setMessage(msg)
+                        .setPositiveButton("知道了", null)
+                        .show();
+            } catch (Throwable ignored) {
+            }
+        }
 
         boolean lan = prefs.isLan();
         rbLan.setChecked(lan);
@@ -68,6 +97,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     /** 两个地址都填了才允许切换；否则禁用并提示。 */
     private void refreshSwitchState() {
+        if (etLan == null || etWan == null || rbLan == null || rbWan == null || tvSwitchHint == null) return;
         boolean canSwitch = !Prefs.normalize(etLan.getText().toString()).isEmpty()
                 && !Prefs.normalize(etWan.getText().toString()).isEmpty();
         rbLan.setEnabled(canSwitch);

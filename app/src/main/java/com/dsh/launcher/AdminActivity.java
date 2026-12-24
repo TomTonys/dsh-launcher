@@ -28,6 +28,14 @@ public class AdminActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        try {
+            init();
+        } catch (Throwable t) {
+            finish();
+        }
+    }
+
+    private void init() {
         setContentView(R.layout.activity_admin);
         prefs = new Prefs(this);
 

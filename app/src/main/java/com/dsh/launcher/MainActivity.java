@@ -42,23 +42,35 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
-        prefs = new Prefs(this);
-        prefs.ensureAdminDefault();
+        try {
+            prefs = new Prefs(this);
+            prefs.ensureAdminDefault();
 
-        webView = findViewById(R.id.webview);
-        progress = findViewById(R.id.progress);
-        swipe = findViewById(R.id.swipe);
-        emptyView = findViewById(R.id.empty_view);
-        emptyHint = findViewById(R.id.empty_hint);
+            webView = findViewById(R.id.webview);
+            progress = findViewById(R.id.progress);
+            swipe = findViewById(R.id.swipe);
+            emptyView = findViewById(R.id.empty_view);
+            emptyHint = findViewById(R.id.empty_hint);
 
-        setupWebView();
+            setupWebView();
 
-        // 首次启动没地址 → 直接进设置
-        if (prefs.getActiveUrl().isEmpty()) {
+            // 首次启动没地址 → 进设置页（用 post 延迟到主线程空闲再跳，避免 onResume 竞争）
+            if (prefs.getActiveUrl().isEmpty()) {
+                showEmpty();
+                webView.post(() -> {
+                    if (!isFinishing()) {
+                        startActivity(new Intent(this, SettingsActivity.class));
+                    }
+                });
+            } else {
+                loadActive();
+            }
+        } catch (Throwable t) {
+            // 任何初始化异常都不能让 App 直接闪退，退化成可用的空白页
             showEmpty();
-            startActivity(new Intent(this, SettingsActivity.class));
-        } else {
-            loadActive();
+            if (emptyHint != null) {
+                emptyHint.setText("初始化失败：" + t.getMessage());
+            }
         }
     }
 
@@ -134,6 +146,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadActive() {
+        if (prefs == null || webView == null || emptyView == null) return;
         String url = prefs.getActiveUrl();
         if (url == null || url.isEmpty()) {
             showEmpty();
@@ -141,13 +154,18 @@ public class MainActivity extends AppCompatActivity {
         }
         emptyView.setVisibility(View.GONE);
         webView.setVisibility(View.VISIBLE);
-        webView.loadUrl(url);
+        try {
+            webView.loadUrl(url);
+        } catch (Throwable t) {
+            showEmpty();
+            if (emptyHint != null) emptyHint.setText("加载失败：" + t.getMessage());
+        }
     }
 
     private void showEmpty() {
-        emptyView.setVisibility(View.VISIBLE);
-        webView.setVisibility(View.GONE);
-        emptyHint.setText(getString(R.string.empty_hint));
+        if (emptyView != null) emptyView.setVisibility(View.VISIBLE);
+        if (webView != null) webView.setVisibility(View.GONE);
+        if (emptyHint != null) emptyHint.setText(getString(R.string.empty_hint));
     }
 
     // ---------- 菜单 ----------
@@ -160,6 +178,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public boolean onPrepareOptionsMenu(Menu menu) {
+        if (prefs == null) return super.onPrepareOptionsMenu(menu);
         MenuItem switchItem = menu.findItem(R.id.action_switch);
         MenuItem adminItem = menu.findItem(R.id.action_admin);
 
@@ -213,6 +232,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (prefs == null || webView == null) return;
         invalidateOptionsMenu();
         // 设置里改了地址后回到主页，重新加载
         String active = prefs.getActiveUrl();
@@ -230,7 +250,7 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-        if (webView.canGoBack()) {
+        if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
             super.onBackPressed();
