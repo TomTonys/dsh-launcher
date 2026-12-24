@@ -14,6 +14,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.ProgressBar;
+import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -31,6 +32,8 @@ public class AdminActivity extends AppCompatActivity {
         try {
             init();
         } catch (Throwable t) {
+            DshApp.writeCrash(this, "AdminActivity.onCreate", t);
+            Toast.makeText(this, "管理页打开失败：" + t.getMessage(), Toast.LENGTH_LONG).show();
             finish();
         }
     }
@@ -63,6 +66,7 @@ public class AdminActivity extends AppCompatActivity {
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
+                if (progress == null) return;
                 progress.setVisibility(newProgress >= 100 ? View.GONE : View.VISIBLE);
                 progress.setProgress(newProgress);
             }
@@ -91,7 +95,7 @@ public class AdminActivity extends AppCompatActivity {
 
             @Override
             public void onPageFinished(WebView view, String url) {
-                progress.setVisibility(View.GONE);
+                if (progress != null) progress.setVisibility(View.GONE);
             }
         });
 
@@ -117,7 +121,7 @@ public class AdminActivity extends AppCompatActivity {
             return true;
         }
         if (id == R.id.action_reload) {
-            webView.reload();
+            if (webView != null) webView.reload();
             return true;
         }
         return super.onOptionsItemSelected(item);
@@ -125,7 +129,7 @@ public class AdminActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-        if (webView.canGoBack()) webView.goBack();
+        if (webView != null && webView.canGoBack()) webView.goBack();
         else super.onBackPressed();
     }
 

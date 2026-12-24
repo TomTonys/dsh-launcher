@@ -14,7 +14,7 @@ import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.widget.FrameLayout;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -32,7 +32,7 @@ public class MainActivity extends AppCompatActivity {
     private ProgressBar progress;
     private SwipeRefreshLayout swipe;
     private TextView emptyHint;
-    private FrameLayout emptyView;
+    private LinearLayout emptyView;
 
     /** 内网/外网切换：外网当前是否处于选中态（仅用于菜单显示）。 */
     private boolean wanMode = false;
@@ -155,7 +155,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void loadActive() {
-        if (prefs == null || webView == null || emptyView == null) return;
+        if (prefs == null || webView == null) return;
         String url = prefs.getActiveUrl();
         if (url == null || url.isEmpty()) {
             showEmpty();
