@@ -1,6 +1,7 @@
 package com.dsh.launcher;
 
 import android.app.Application;
+import android.content.Context;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -19,16 +20,22 @@ public class DshApp extends Application {
         final Thread.UncaughtExceptionHandler prev =
                 Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, throwable) -> {
-            try {
-                StringWriter sw = new StringWriter();
-                throwable.printStackTrace(new PrintWriter(sw));
-                File f = new File(getFilesDir(), "last_crash.txt");
-                FileOutputStream out = new FileOutputStream(f, false);
-                out.write(sw.toString().getBytes("UTF-8"));
-                out.close();
-            } catch (Throwable ignored) {
-            }
+            writeCrash(this, "uncaught", throwable);
             if (prev != null) prev.uncaughtException(thread, throwable);
         });
+    }
+
+    /** 把异常写到 files/last_crash.txt，供设置页显示。 */
+    public static void writeCrash(Context ctx, String where, Throwable t) {
+        try {
+            StringWriter sw = new StringWriter();
+            sw.write("[" + where + "]\n");
+            if (t != null) t.printStackTrace(new PrintWriter(sw));
+            File f = new File(ctx.getFilesDir(), "last_crash.txt");
+            FileOutputStream out = new FileOutputStream(f, false);
+            out.write(sw.toString().getBytes("UTF-8"));
+            out.close();
+        } catch (Throwable ignored) {
+        }
     }
 }

@@ -42,31 +42,34 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main);
 
+        // 先做控件查找：保证无论后续哪一步异常，成员变量都不会是 null
+        webView = findViewById(R.id.webview);
+        progress = findViewById(R.id.progress);
+        swipe = findViewById(R.id.swipe);
+        emptyView = findViewById(R.id.empty_view);
+        emptyHint = findViewById(R.id.empty_hint);
+
         try {
             prefs = new Prefs(this);
             prefs.ensureAdminDefault();
-
-            webView = findViewById(R.id.webview);
-            progress = findViewById(R.id.progress);
-            swipe = findViewById(R.id.swipe);
-            emptyView = findViewById(R.id.empty_view);
-            emptyHint = findViewById(R.id.empty_hint);
-
             setupWebView();
 
-            // 首次启动没地址 → 进设置页（用 post 延迟到主线程空闲再跳，避免 onResume 竞争）
             if (prefs.getActiveUrl().isEmpty()) {
                 showEmpty();
-                webView.post(() -> {
-                    if (!isFinishing()) {
-                        startActivity(new Intent(this, SettingsActivity.class));
-                    }
-                });
+                // 首次启动没地址 → 进设置页（延迟到主线程空闲，避免和 resume 竞争）
+                if (webView != null) {
+                    webView.post(() -> {
+                        if (!isFinishing() && !isDestroyed()) {
+                            startActivity(new Intent(this, SettingsActivity.class));
+                        }
+                    });
+                }
             } else {
                 loadActive();
             }
         } catch (Throwable t) {
-            // 任何初始化异常都不能让 App 直接闪退，退化成可用的空白页
+            // 任何初始化异常都不能让 App 直接闪退，退化成可用的提示页
+            DshApp.writeCrash(this, "MainActivity.onCreate", t);
             showEmpty();
             if (emptyHint != null) {
                 emptyHint.setText("初始化失败：" + t.getMessage());
@@ -152,7 +155,7 @@ public class MainActivity extends AppCompatActivity {
             showEmpty();
             return;
         }
-        emptyView.setVisibility(View.GONE);
+        if (emptyView != null) emptyView.setVisibility(View.GONE);
         webView.setVisibility(View.VISIBLE);
         try {
             webView.loadUrl(url);
@@ -219,7 +222,7 @@ public class MainActivity extends AppCompatActivity {
             return true;
         }
         if (id == R.id.action_reload) {
-            webView.reload();
+            if (webView != null) webView.reload();
             return true;
         }
         if (id == R.id.action_settings) {
@@ -232,19 +235,26 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (prefs == null || webView == null) return;
-        invalidateOptionsMenu();
-        // 设置里改了地址后回到主页，重新加载
-        String active = prefs.getActiveUrl();
-        String current = webView.getUrl();
-        if (active.isEmpty()) {
-            showEmpty();
-        } else {
-            emptyView.setVisibility(View.GONE);
-            webView.setVisibility(View.VISIBLE);
-            if (current == null || !current.startsWith(active)) {
-                loadActive();
+        try {
+            if (prefs == null || webView == null) return;
+            invalidateOptionsMenu();
+            // 设置里改了地址后回到主页，重新加载
+            String active = prefs.getActiveUrl();
+            String current = webView.getUrl();
+            if (active.isEmpty()) {
+                showEmpty();
+            } else {
+                if (emptyView != null) emptyView.setVisibility(View.GONE);
+                webView.setVisibility(View.VISIBLE);
+                if (current == null || !current.startsWith(active)) {
+                    loadActive();
+                }
             }
+        } catch (Throwable t) {
+            // 恢复阶段任何异常都不能闪退
+            DshApp.writeCrash(this, "MainActivity.onResume", t);
+            showEmpty();
+            if (emptyHint != null) emptyHint.setText("恢复失败：" + t.getMessage());
         }
     }
 
