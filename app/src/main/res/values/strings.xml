@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DSH 启动器</string>
+    <string name="settings_title">设置</string>
+    <string name="admin_title">管理页面</string>
+
+    <string name="lan_label">内网地址</string>
+    <string name="lan_hint">例如 http://192.168.31.69:3079</string>
+    <string name="wan_label">外网地址</string>
+    <string name="wan_hint">例如 https://dsh.example.com</string>
+    <string name="mode_label">当前使用</string>
+    <string name="mode_lan">内网</string>
+    <string name="mode_wan">外网</string>
+    <string name="admin_label">管理页面地址</string>
+    <string name="admin_hint">例如 http://192.168.31.69:3079/admin</string>
+    <string name="admin_help">默认是主地址后面加 /admin；清空后主页不显示管理入口。</string>
+    <string name="save">保存</string>
+
+    <string name="empty_hint">还没配置 DSH 地址，点右上角菜单进设置填一下。</string>
+
+    <string name="menu_switch">切换网络</string>
+    <string name="menu_admin">管理页面</string>
+    <string name="menu_reload">刷新</string>
+    <string name="menu_settings">设置</string>
+</resources>
